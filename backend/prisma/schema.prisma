@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role
+  firstName String?
+  lastName  String?
+  phone     String?
+  repairs   Repair[] @relation("CustomerRepairs")
+  tasks     Repair[] @relation("TechnicianRepairs")
+  messages  Message[]
+  notes     Note[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Repair {
+  id           String    @id @default(uuid())
+  title        String
+  status       RepairStatus
+  type         String?
+  customer     User      @relation("CustomerRepairs", fields: [customerId], references: [id])
+  customerId   String
+  technician   User?     @relation("TechnicianRepairs", fields: [technicianId], references: [id])
+  technicianId String?
+  parts        Json?
+  comments     Json?
+  history      RepairHistory[]
+  messages     Message[]
+  qualityChecks QualityCheck[]
+  notes        Note[]
+  rlv          Rlv?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model RepairHistory {
+  id        String   @id @default(uuid())
+  repair    Repair   @relation(fields: [repairId], references: [id])
+  repairId  String
+  action    String
+  status    RepairStatus
+  actorId   String
+  createdAt DateTime @default(now())
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  repair    Repair?  @relation(fields: [repairId], references: [id])
+  repairId  String?
+  sender    User     @relation(fields: [senderId], references: [id])
+  senderId  String
+  recipient User?    @relation(fields: [recipientId], references: [id])
+  recipientId String?
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model Offer {
+  id        String   @id @default(uuid())
+  title     String
+  description String?
+  discount  Float
+  startDate DateTime
+  endDate   DateTime
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Rlv {
+  id        String   @id @default(uuid())
+  repair    Repair   @relation(fields: [repairId], references: [id])
+  repairId  String
+  status    String
+  customerApproved Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+
+model QualityCheck {
+  id        String   @id @default(uuid())
+  repair    Repair   @relation(fields: [repairId], references: [id])
+  repairId  String
+  status    String
+  comment   String?
+  createdAt DateTime @default(now())
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  repair    Repair   @relation(fields: [repairId], references: [id])
+  repairId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model Quiz {
+  id        String   @id @default(uuid())
+  title     String
+  date      DateTime
+  content   Json
+}
+
+model QuizResult {
+  id        String   @id @default(uuid())
+  quiz      Quiz     @relation(fields: [quizId], references: [id])
+  quizId    String
+  technician User    @relation(fields: [technicianId], references: [id])
+  technicianId String
+  score     Float
+  createdAt DateTime @default(now())
+}
+
+enum Role { ADMIN TECH CUSTOMER }
+enum RepairStatus { PENDING IN_PROGRESS DONE }
+
